@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FY25 | Operating review</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f1ea;color:#272635;font:16px Segoe UI,Arial;margin:0;font-variant-numeric:tabular-nums}main{max-width:1450px;padding:32px 42px;margin:auto}header,nav,section,article,.row{display:flex;justify-content:space-between;gap:14px;align-items:center}
+small{font:600 13px monospace;letter-spacing:1.5px;color:#675786}h1{font:40px Georgia;margin:9px 0 20px}select,button{padding:10px 14px;font:600 15px Segoe UI;color:#302247;background:white;border:1px solid #d3cfde;border-radius:8px;cursor:pointer}button[aria-pressed=true]{background:#45316d;color:white}nav{gap:6px}select{margin-left:10px}section{padding:22px 28px;background:#2e2444;border-radius:15px;color:#fff}section div{flex:1}strong{font-size:32px;display:block;letter-spacing:-1px;margin:6px 0}span{color:#ded5f2}article{align-items:stretch;margin:16px 0}aside{padding:22px 24px;background:white;border-radius:14px;min-width:0}article aside:first-child{flex:1.9}article aside:last-child{flex:1}h2{font-size:20px;margin:0 0 6px}p,footer{margin:5px 0;color:#696575;font-size:15px;line-height:1.45}svg{display:block;width:100%}.row{margin:19px 0 5px}.track{height:9px;background:#f1eff4;border-radius:3px;overflow:hidden}.track i{display:block;height:100%}.pos{color:#05765f}.neg{color:#b74224}table{width:100%;text-align:right;border-collapse:collapse}td,th{padding:9px 5px;border-bottom:1px solid #eae6ee}td:first-child,th:first-child{text-align:left}th{font-size:14px;color:#756f80}footer{margin-top:15px}#insight{border-top:1px solid #ddd5e7;margin-top:20px;padding-top:12px;color:#33264b}
+@media(max-width:1080px){header,section,nav{flex-wrap:wrap}article{display:block}aside{margin:12px 0;overflow:auto}section div{min-width:200px}header{margin-bottom:12px}main{padding:15px}strong{font-size:26px}button{padding:8px}svg{min-width:630px}h1{font-size:33px}}
+</style>
+<main><header><div><small>FINANCE &nbsp; / &nbsp; FY 2025 &nbsp; · &nbsp; SIMULATION</small><h1>Operating profit vs. budget</h1></div><nav><button>Full year</button><button>Q1</button><button>Q2</button><button>Q3</button><button>Q4</button><select aria-label="Region"><option>All regions</option><option>Central</option><option>East</option><option>West</option></select></nav></header>
+<section aria-live="polite"></section><article><aside><h2>From budget to actual profit</h2><p>USD · The scale starts above zero to show changes in profit.</p><svg viewBox="0 0 760 265" role="img" aria-label="Operating profit waterfall chart"></svg></aside>
+<aside><h2>What moved profit?</h2><p>Ranked by absolute impact</p><div id="drivers"></div><p id="insight"></p></aside></article>
+<aside><h2 id="title">Regional results</h2><table><thead><tr><th>Region</th><th>Sales budget</th><th>Sales actual</th><th>Profit budget</th><th>Profit actual</th><th>Profit gap</th><th>Margin</th></tr></thead><tbody></tbody></table></aside>
+<footer>Synthetic distributor · USD · Profit = sales − fulfillment costs − overhead. Positive effects improve profit. Margin = actual operating profit ÷ actual sales.</footer></main>
+<script>
+const data=ROWS_HERE,q=s=>document.querySelector(s),buttons=document.querySelectorAll('button'),region=q('select'),fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),delta=n=>(n>0?'+':'')+fmt(n),pct=n=>n.toFixed(2)+'%',color=n=>n<0?'#c65532':'#10816a',cls=n=>n<0?'neg':'pos',names=['Volume','Pricing','Unit costs','Overhead'];
+let period=location.hash==='#Q3'?'Q3':'Full year';
+function sum(a){return ['plan_sales','actual_sales','plan_profit','actual_profit','volume_effect','price_effect','cost_effect','overhead_effect'].map(k=>a.reduce((s,x)=>s+x[k],0))}
+function draw(){
+buttons.forEach(b=>b.setAttribute('aria-pressed',period===b.textContent));
+let a=data.filter(d=>(period==='Full year'||d.qtr===period)&&(region.value==='All regions'||d.region===region.value));
+let [ps,s,p,v,...e]=sum(a),gap=v-p;
+q('section').innerHTML=[['Sales',fmt(s),delta(s-ps)+' vs. budget'],['Operating profit',fmt(v),fmt(p)+' budget'],['Profit gap',delta(gap),pct(100*gap/p)+' vs. budget'],['Operating margin',pct(100*v/s),((v/s-p/ps)*100).toFixed(2)+' pp vs. budget']].map(([k,x,y])=>'<div><span>'+k+'</span><strong>'+x+'</strong><span>'+y+'</span></div>').join('');
+let levels=[p];e.forEach(x=>levels.push(levels.at(-1)+x));let min=Math.min(...levels),max=Math.max(...levels),Y=n=>195-145*(n-min)/(max-min),base=225,svg='';
+for(let i=0;i<6;i++){
+ let x=i*126+16,start=i===0||i===5?base:Y(levels[i-1]),end=Y(levels[Math.min(i,4)]),top=Math.min(start,end),h=Math.abs(start-end),c=i===0||i===5?'#53407a':color(e[i-1]);
+ svg+='<rect x="'+x+'" y="'+top+'" width="94" height="'+Math.max(h,1)+'" rx="3" fill="'+c+'"/>';
+ if(i<5)svg+='<path stroke="#9387a4" stroke-dasharray="4 3" d="M'+(x+94)+' '+end+'h32"/>';
+ for(let [t,y] of [[i===0?fmt(p):i===5?fmt(v):delta(e[i-1]),top-10],[['Budget',...names,'Actual'][i],247]])svg+='<text text-anchor="middle" font-size="15" font-weight="600" fill="'+c+'" x="'+(x+47)+'" y="'+y+'">'+t+'</text>'}
+q('svg').innerHTML=svg;
+let ranked=e.map((x,i)=>[names[i],x]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+q('#drivers').innerHTML=ranked.map(([k,x])=>'<div class="row">'+k+'<b class="'+cls(x)+'">'+delta(x)+'</b></div><div class="track"><i style="background:'+color(x)+';width:'+100*Math.abs(x/ranked[0][1])+'%"></i></div>').join('');
+q('#insight').textContent='Largest drag on profit: '+names[e.indexOf(Math.min(...e))].toLowerCase()+' ('+fmt(Math.min(...e))+').';
+q('tbody').innerHTML=[...new Set(a.map(d=>d.region))].sort().map(r=>{let [b,x,y,z]=sum(a.filter(d=>d.region===r));return '<tr><td>'+r+'</td>'+[b,x,y,z].map(n=>'<td>'+fmt(n)+'</td>').join('')+'<td class="'+cls(z-y)+'">'+delta(z-y)+'</td><td>'+pct(z/x*100)+'</td></tr>'}).join('')}
+buttons.forEach(b=>b.onclick=()=>{period=b.textContent;draw()});region.onchange=draw;draw()
+</script></html>
+
